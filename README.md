@@ -119,6 +119,3 @@ choice.
 - **classic**: [brackozi/Resume](https://huggingface.co/datasets/brackozi/Resume), MIT licence.
 - The code has the [MIT licence](LICENSE). It does not cover the datasets.
 
-## How it was built
-
-Danish Khan built this project in January 2027 with help from Claude Code.
