@@ -47,6 +47,7 @@ def run(datasets: list[Dataset], seeds: tuple[int, ...], folder: Path) -> dict:
             "rows": len(rows),
             "categories": int(rows["category"].nunique()),
             "categories_left_out": left_out,
+            "share_of_rows_with_a_copy": float(rows["group_id"].duplicated(keep=False).mean()),
             **summarise(runs),
         }
         outcome[dataset.name] = rows, best_grouped_model(experiment[dataset.name])

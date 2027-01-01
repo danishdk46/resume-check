@@ -17,6 +17,10 @@ def test_clean_masks_links_without_a_scheme():
     assert clean("Profile linkedin.com/in/ana-lee and github.com/ana") == "profile and"
 
 
+def test_clean_keeps_technology_names_with_a_dot():
+    assert clean("ASP.NET/C#/SQL, VB.NET and Socket.io") == "asp net c# sql vb net and socket io"
+
+
 def test_clean_keeps_year_ranges():
     assert clean("Developer 2015 - 2019") == "developer 2015 2019"
 

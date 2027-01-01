@@ -1,10 +1,11 @@
 from io import BytesIO
 
 import docx
+import pandas
 import pytest
 from reportlab.pdfgen.canvas import Canvas
 
-from resume_check.file_test import share_of_words_recovered, write_docx, write_pdf
+from resume_check.file_test import run_file_test, share_of_words_recovered, write_docx, write_pdf
 from resume_check.files import UnreadableFile, read_file
 from resume_check.text import clean
 
@@ -47,6 +48,17 @@ def test_docx_tables_are_read():
 def test_bad_files_give_a_friendly_message(name, content, message):
     with pytest.raises(UnreadableFile, match=message):
         read_file(name, content)
+
+
+def test_file_test_reports_both_formats():
+    texts = [f"java code sql query{number}" for number in range(20)] + [f"hiring payroll staff{number}" for number in range(20)]
+    rows = pandas.DataFrame({"text": texts, "clean": texts, "category": ["Java"] * 20 + ["HR"] * 20})
+    result = run_file_test(rows.assign(group_id=range(40)))
+    for extension in ("pdf", "docx"):
+        assert result[extension]["files"] == 8
+        assert result[extension]["failed"] == 0
+        assert result[extension]["share_of_words_recovered"] == 1
+        assert result[extension]["share_with_same_prediction"] == 1
 
 
 def test_share_of_words_recovered_counts_repeated_words():

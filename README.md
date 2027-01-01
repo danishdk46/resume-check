@@ -17,11 +17,12 @@ all copies on one side and has the same rows. **Unique** keeps one resume per gr
 <!-- accuracy:end -->
 
 The difference is calculated before rounding. The 15 runs share data, so they are not independent, and we give no
-p-value.
+p-value. [docs/EXPLAIN.md](docs/EXPLAIN.md) shows the difference for each seed.
 
 ![Random against grouped accuracy for each model and dataset](results/accuracy.png)
 
-Accuracy in the random split only, for test resumes with and without a copy in the training data:
+Accuracy in the random split only, for tests with and without a copy in the training data. "Of" gives the number of tests
+over all runs. Classic has so few tests without a copy that its last column is not reliable:
 
 <!-- copies:start -->
 <!-- copies:end -->
@@ -34,7 +35,7 @@ How many copies there are (Jaccard limit 0.8, and two other limits to show how m
 "Mixed labels" means that copies of the same resume have different categories. At least one of those labels is wrong or
 unclear, so a copy in the training data does not always help. The [second chart](results/copies.png) shows the group sizes.
 
-PDF and DOCX check: resumes were written to files, read back and classified again with the linear SVM.
+PDF and DOCX check: atlas test resumes were written to files, read back and classified again with the linear SVM.
 
 <!-- files:start -->
 <!-- files:end -->
@@ -63,17 +64,16 @@ small dataset and one seed. Run the tests with `python -m pytest`.
 4. `screen.py` and `app.py` are the web page: TF-IDF similarity to a job description, matching and missing words, and the
    three most likely categories. Files stay in memory and are never saved.
 
-[docs/EXPLAIN.md](docs/EXPLAIN.md) explains every idea. [docs/DECISIONS.md](docs/DECISIONS.md) gives the reason for each
+`docs/EXPLAIN.md` explains every idea. [docs/DECISIONS.md](docs/DECISIONS.md) gives the reason for each
 choice.
 
 ## Limits
 
 - Classic has very few different resumes, so its grouped and unique scores change a lot from run to run.
-- Three classic categories have fewer than 5 groups and are left out of the accuracy tests.
 - Many atlas texts come from resume example websites. Two resumes from one template can be similar but stay below the limit.
 - The atlas text was published without punctuation and stop words. A real resume looks different, so the web page can make
   more mistakes than the table suggests.
-- The test files have one column of plain text. Columns, tables and scanned pages are harder. Scanned PDFs contain no
+- The test files have one column of plain text, and atlas texts contain only simple words. So reading them back is easy. Columns, tables and scanned pages are harder. Scanned PDFs contain no
   text, and the page says so.
 - There is no data about who was hired. The similarity score is not a measure of a good candidate.
 - Names are not masked, and some unusual emails or phone numbers can be missed. No resume text is in this repository.

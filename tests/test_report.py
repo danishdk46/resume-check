@@ -12,6 +12,7 @@ from resume_check.report import (
     read_results,
 )
 
+CHANCE_THAT_LSH_FINDS_A_COPY = "99.995%"
 NUMBERS_REPORTED_BY_OTHERS = {"81.3%", "79.2%", "91.2%"}
 
 
@@ -43,3 +44,8 @@ def test_readme_has_no_result_typed_by_hand():
     text = README.read_text(encoding="utf-8")
     written_by_hand = re.sub(r"<!-- (\w+):start -->.*?<!-- \1:end -->", "", text, flags=re.DOTALL)
     assert set(re.findall(r"\d+(?:\.\d+)?%", written_by_hand)) <= NUMBERS_REPORTED_BY_OTHERS
+
+
+def test_explain_answers_have_no_result_typed_by_hand():
+    answers = EXPLAIN.read_text(encoding="utf-8").split("## Part 3")[1].split("<!-- numbers:end -->")[1]
+    assert set(re.findall(r"\d+(?:\.\d+)?%", answers)) <= {CHANCE_THAT_LSH_FINDS_A_COPY}

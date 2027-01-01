@@ -1,7 +1,8 @@
 import re
 
 EMAIL = re.compile(r"\S+@\S+")
-LINK = re.compile(r"(?:https?://|www\.)\S+|\b(?:[\w-]+\.)+(?:com|org|net|edu|io|me)\b(?:/\S*)?", re.IGNORECASE)
+# No ".net" or ".io" here, because ASP.NET and Socket.io are not links.
+LINK = re.compile(r"(?:https?://|www\.)\S+|\b(?:[\w-]+\.)+(?:com|org|edu)\b(?:/\S*)?", re.IGNORECASE)
 # The atlas dataset has no punctuation: ana@mail.com is stored as anamailcom.
 SQUASHED_ADDRESS = re.compile(
     r"\b(?:\w{6,}com|(?:https?|www)\w*com\w*|\w*(?:linkedin|github)com\w*)\b", re.IGNORECASE

@@ -30,8 +30,8 @@ gives more candidates and fewer misses, and the exact Jaccard check removes the 
 limits 0.7, 0.8 and 0.9.
 
 **7. The LSH check compares 500 resumes with the whole dataset.** The spec says 500 resumes with each other. Two random
-resumes are almost never copies, so that check had almost no pairs to miss and proved nothing. Both pair counts are in
-`results/duplicates.json`.
+resumes are almost never copies, so that check had almost no pairs to miss and proved nothing. The pair counts for
+all three limits are in `results/duplicates.json`.
 
 **8. Groups come from chains.** If A is a copy of B and B is a copy of C, all three are one group, even if A and C are
 below the limit. The other option, only complete groups, could put B and C on different sides of a split.
@@ -53,7 +53,7 @@ copies have different categories, this keeps the first label.
 is not a confidence interval, because the runs share training data.
 
 **14. The file test uses the linear SVM on atlas.** The model was chosen before the scores were known. The training data
-is fold 0 of the grouped split with seed 0.
+is folds 1 to 4 of the grouped split with seed 0, and the 200 files come from fold 0.
 
 **15. numpy, scipy and joblib are in `requirements.txt`.** They are not new libraries: scikit-learn installs them. They
 are pinned because their version can change the numbers.
@@ -86,3 +86,15 @@ difference could be noise. It is only one more way to show the same runs. No set
 
 **24. `errors_to_read.csv` is never replaced.** The other option is a new file in every run, but that would delete the
 reasons written by hand. Delete the file yourself if you want a new one.
+
+## Added after a review
+
+**25. Cleaning was corrected after the scores were known.** The first link pattern treated `ASP.NET` as a web address and
+deleted `ASP.NET/C#/SQL` completely. Now only names that end in `.com`, `.org` or `.edu` count as a link when they have no
+`http` or `www`. This is a bug fix and not tuning. The results before the fix are in the git history.
+
+**26. Tests with and without a copy are counted over all runs.** The first version took the mean of the 15 runs. On classic
+some runs have almost no test resume without a copy, so those runs counted far too much. The table now shows the counts.
+
+**27. The first commit contains several build steps.** The plan was one commit per step. Library downloads were slow, so the
+code of the first steps was finished before it could run, and it was committed together.

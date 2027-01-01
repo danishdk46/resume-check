@@ -9,7 +9,7 @@ PERMUTATIONS = 128
 COPY_LIMIT = 0.8
 # Lower than every limit we test, so LSH misses little. The exact Jaccard check removes the extra candidates.
 CANDIDATE_LIMIT = 0.5
-OTHER_LIMITS = (0.7, 0.9)
+LIMITS = (0.7, COPY_LIMIT, 0.9)
 CHECK_SAMPLE = 500
 
 Pair = tuple[int, int]
@@ -105,19 +105,23 @@ def describe_groups(groups: Sequence[int], categories: Sequence[str]) -> dict:
     }
 
 
-def check_lsh(texts: Sequence[str], copies: dict[Pair, float], limit: float = COPY_LIMIT) -> dict:
+def check_lsh(texts: Sequence[str], copies: dict[Pair, float]) -> dict:
     """Compare a random sample of different texts with every other text, without LSH, and count missed pairs."""
-    rows = list({text: row for row, text in reversed(list(enumerate(texts)))}.values())
-    shingle_sets = {row: shingles(texts[row]) for row in rows}
-    sample = set(Random(0).sample(sorted(rows), min(CHECK_SAMPLE, len(rows))))
-    pairs = {(min(row, other), max(row, other)) for row in sample for other in rows if row != other}
-    expected = score_pairs(shingle_sets, pairs, limit)
+    first_rows = list({text: row for row, text in reversed(list(enumerate(texts)))}.values())
+    shingle_sets = {row: shingles(texts[row]) for row in first_rows}
+    sample = set(Random(0).sample(sorted(first_rows), min(CHECK_SAMPLE, len(first_rows))))
+    pairs = {(min(row, other), max(row, other)) for row in sample for other in first_rows if row != other}
+    expected = score_pairs(shingle_sets, pairs, min(LIMITS))
     return {
-        "sampled_resumes": len(sample),
-        "compared_with": len(rows),
-        "near_copy_pairs_inside_sample": sum(first in sample and second in sample for first, second in expected),
-        "near_copy_pairs": len(expected),
-        "missed_by_lsh": len(expected.keys() - copies.keys()),
+        "sampled_texts": len(sample),
+        "compared_with": len(first_rows),
+        "limits": {
+            str(limit): {
+                "near_copy_pairs": sum(score >= limit for score in expected.values()),
+                "missed_by_lsh": sum(score >= limit and pair not in copies for pair, score in expected.items()),
+            }
+            for limit in LIMITS
+        },
     }
 
 
@@ -125,7 +129,7 @@ def describe_duplicates(texts: Sequence[str], categories: Sequence[str], copies:
     return {
         "limits": {
             str(limit): describe_groups(assign_groups(len(texts), copies, limit), categories)
-            for limit in sorted((COPY_LIMIT, *OTHER_LIMITS))
+            for limit in LIMITS
         },
         "lsh_check": check_lsh(texts, copies),
     }

@@ -167,21 +167,21 @@ file, collects friendly messages for files it cannot read, and calls `compare` f
 
 ## Part 3: numbers and questions
 
-These numbers are written by `report.py`. All others are in the README tables.
+These numbers are written by `report.py`. More are in the README tables.
 
 <!-- numbers:start -->
 <!-- numbers:end -->
 
 **1. What is your main finding?**
-It depends on how many copies there are. On classic almost every resume has a copy, and a random split makes all models
-look far better than they are. On atlas about a quarter have a copy, and the difference is small.
+It depends on how many copies there are. On classic almost every resume has a copy, and a random split makes all
+three real models look far better than they are. On atlas far fewer resumes have a copy, and the difference is small.
 
 **2. Is the small difference on atlas only noise?**
-It has the same direction for all three seeds and for all three real models. But the runs share data, so I do not claim
+It has the same direction for all three seeds and for all three real models (see the table above). But the runs share data, so I do not claim
 statistical significance. I can say that it is consistent and small.
 
-**3. Why is the effect on atlas so small if a quarter of the resumes have a copy?**
-Three reasons. Only about one in five test resumes has a copy in training. Many of those would be classified correctly
+**3. Why is the effect on atlas so small?**
+Three reasons. Most test resumes have no copy in the training data. Many of those would be classified correctly
 without the copy. And some copies have a different label, so they lead to a wrong answer.
 
 **4. Why do you compare random with grouped, and not with unique?**
@@ -194,12 +194,13 @@ common each category is, so with little data it prefers big categories. The low 
 I did not test it separately.
 
 **6. Why is KNN on classic better with the unique split than with the grouped split?**
-Probably because of voting. In the grouped split, one wrong neighbour can have five copies in the training data, and they
-take all five votes. In the unique split every neighbour is a different resume. The scores also vary a lot from run to
-run, so I would not build a big claim on this.
+There are probably two reasons. First, voting: in the grouped split, one wrong neighbour can have five copies in the
+training data, and they take all five votes. Second, counting: in the grouped split a resume with many copies is tested
+many times, so one hard resume costs many points. In the unique split it counts once. Voting cannot be the only reason,
+because the SVM shows the same pattern and has no votes. The scores also vary a lot from run to run.
 
 **7. Why is accuracy lower for test resumes without a copy? Is that the effect of leakage?**
-Only partly. Resumes with copies can also be easier, for example because they come from a typical template. That is why
+Only partly, and on classic there are too few such tests to say anything. Resumes with copies can also be easier, for example because they come from a typical template. That is why
 the main result is random against grouped, and this is only a second check.
 
 **8. Why Jaccard on groups of 5 words, and not on single words?**
@@ -207,14 +208,14 @@ Two Java resumes share many single words. They share few groups of 5 words in th
 
 **9. Why the limit 0.8?**
 It was fixed before the experiment. I also counted with 0.7 and 0.9. On classic nothing changes, because after cleaning all its copies are
-exact. On atlas the share of resumes with a copy changes by a few points. I ran the models only with 0.8.
+exact. On atlas the share of resumes with a copy changes a little (see the README table). I ran the models only with 0.8.
 
 **10. Why LSH, if the dataset is small enough for brute force?**
 Brute force over all pairs would be possible here, but slow: almost 90 million comparisons. The cost grows with the square
 of the number of resumes. LSH looks only at pairs in the same bucket, so it also works for much bigger data.
 
 **11. How do you know that LSH does not miss copies?**
-I compared 500 random resumes with the whole dataset by brute force. This is a sample, so it does not prove that there is
+I compared 500 random texts with all different texts of the dataset by brute force. This is a sample, so it does not prove that there is
 no missed pair anywhere. In theory, a pair at 0.8 is found with a chance of 99.995%.
 
 **12. What is the connection to databases?**

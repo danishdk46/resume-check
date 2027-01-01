@@ -37,9 +37,9 @@ def answer_sentence(results: dict) -> str:
     for dataset, summary in results["experiment"].items():
         model = best_grouped_model(summary)
         scores = summary["models"][model]
-        share = results["duplicates"][dataset]["limits"]["0.8"]["share_of_rows_with_a_copy"]
         parts.append(
-            f"on **{dataset}**, {percent(share)} of the resumes have a copy, and the best model "
+            f"on **{dataset}**, {percent(summary['share_of_rows_with_a_copy'])} of the resumes have a copy, "
+            f"and the best model "
             f"({MODEL_LABELS[model]}) scores "
             f"{percent(scores['random']['accuracy_mean'])} with a random split but "
             f"{percent(scores['grouped']['accuracy_mean'])} when copies stay on one side "
@@ -66,23 +66,32 @@ def accuracy_table(experiment: dict) -> list[str]:
     return lines
 
 
+def left_out_sentence(experiment: dict) -> str:
+    parts = [f"{', '.join(summary['categories_left_out']) or 'none'} ({name})" for name, summary in experiment.items()]
+    return f"Categories left out because they have fewer than 5 groups: {'; '.join(parts)}."
+
+
 def copy_table(experiment: dict) -> list[str]:
     lines = [
-        "| Dataset | Model | Test resumes with a copy in training | Test resumes without |",
+        "| Dataset | Model | Tests with a copy in training | Tests without |",
         "| --- | --- | --- | --- |",
     ]
     for dataset, summary in experiment.items():
         for model, scores in summary["models"].items():
             if model != "most_common":
-                with_copy, without_copy = scores["random_accuracy_with_copy"], scores["random_accuracy_without_copy"]
-                cells = [dataset, MODEL_LABELS[model], percent(with_copy), percent(without_copy)]
+                cells = [dataset, MODEL_LABELS[model]]
+                for kind in ("with_copy", "without_copy"):
+                    cells.append(f"{percent(scores[f'random_accuracy_{kind}'])} of {summary[f'random_tests_{kind}']:,}")
                 lines.append(f"| {' | '.join(cells)} |")
     return lines
 
 
 def copies_sentence(experiment: dict) -> str:
-    parts = [f"{percent(summary['random_tests_with_copy_share'])} on {name}" for name, summary in experiment.items()]
-    return f"Share of test resumes in the random split that have a copy in the training data: {', '.join(parts)}."
+    parts = []
+    for dataset, summary in experiment.items():
+        with_copy, without_copy = summary["random_tests_with_copy"], summary["random_tests_without_copy"]
+        parts.append(f"{percent(with_copy / (with_copy + without_copy))} on {dataset}")
+    return f"Share of tests in the random split that have a copy in the training data: {', '.join(parts)}."
 
 
 def duplicates_table(duplicates: dict) -> list[str]:
@@ -103,24 +112,31 @@ def duplicates_table(duplicates: dict) -> list[str]:
 
 def lsh_sentence(duplicates: dict) -> str:
     check = duplicates["atlas"]["lsh_check"]
+    parts = [
+        f"{counts['near_copy_pairs']} pairs at limit {limit} ({counts['missed_by_lsh']} missed by LSH)"
+        for limit, counts in check["limits"].items()
+    ]
     return (
-        f"LSH check on atlas: {check['sampled_resumes']} random resumes were compared with all "
-        f"{check['compared_with']:,} different texts by brute force. They have {check['near_copy_pairs']} near-copy "
-        f"pairs, and LSH missed {check['missed_by_lsh']}."
+        f"LSH check on atlas: {check['sampled_texts']} random texts were compared with all "
+        f"{check['compared_with']:,} different texts by brute force. Near-copies found: {', '.join(parts)}."
     )
 
 
-def seed_sentence(experiment: dict) -> str:
-    parts = []
+def seed_table(experiment: dict) -> list[str]:
+    lines = [
+        "| Random minus grouped, in points | Seed 0 | Seed 1 | Seed 2 |",
+        "| --- | --- | --- | --- |",
+    ]
     for dataset, summary in experiment.items():
-        by_seed = summary["models"][best_grouped_model(summary)]["random_minus_grouped_accuracy_by_seed"]
-        parts.append(f"{', '.join(points(difference) for difference in by_seed.values())} on {dataset}")
-    return f"Difference of the best model for seeds 0, 1 and 2, in points: {'; '.join(parts)}."
+        for model, scores in summary["models"].items():
+            differences = [points(value) for value in scores["random_minus_grouped_accuracy_by_seed"].values()]
+            lines.append(f"| {dataset}, {MODEL_LABELS[model]} | {' | '.join(differences)} |")
+    return lines
 
 
 def file_table(file_test: dict) -> list[str]:
     lines = [
-        "| Format | Files | Failed | Words recovered | Same prediction | Milliseconds per file |",
+        "| Format | Files | Failed | Words recovered | Same prediction | Milliseconds to read and classify |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for extension in ("pdf", "docx"):
@@ -136,16 +152,16 @@ def document_blocks(results: dict) -> dict[Path, dict[str, str]]:
     """Return the generated parts of each document, by marker name."""
     experiment, duplicates = results["experiment"], results["duplicates"]
     answer = answer_sentence(results)
-    seeds, copies, lsh = seed_sentence(experiment), copies_sentence(experiment), lsh_sentence(duplicates)
+    copies, lsh = copies_sentence(experiment), lsh_sentence(duplicates)
     return {
         README: {
             "answer": answer,
-            "accuracy": "\n".join([*accuracy_table(experiment), "", seeds]),
+            "accuracy": "\n".join([*accuracy_table(experiment), "", left_out_sentence(experiment)]),
             "copies": "\n".join([*copy_table(experiment), "", copies]),
             "duplicates": "\n".join([*duplicates_table(duplicates), "", lsh]),
             "files": "\n".join(file_table(results["file_test"])),
         },
-        EXPLAIN: {"numbers": "\n\n".join([answer, seeds, copies, lsh])},
+        EXPLAIN: {"numbers": "\n\n".join([answer, copies, lsh, "\n".join(seed_table(experiment))])},
     }
 
 

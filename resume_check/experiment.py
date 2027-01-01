@@ -27,10 +27,6 @@ def run_fold(
     return vectorizer, predictions
 
 
-def accuracy_or_missing(true: pandas.Series, predicted: numpy.ndarray) -> float:
-    return accuracy_score(true, predicted) if len(true) else float("nan")
-
-
 def run_dataset(rows: pandas.DataFrame, seeds: Sequence[int] = SEEDS) -> pandas.DataFrame:
     """Return one line per split, seed, fold and model."""
     runs = []
@@ -41,6 +37,7 @@ def run_dataset(rows: pandas.DataFrame, seeds: Sequence[int] = SEEDS) -> pandas.
                 has_copy = test["group_id"].isin(rows["group_id"].iloc[train_rows]).to_numpy()
                 _, predictions = run_fold(rows, train_rows, test_rows, MODEL_LABELS)
                 for model, predicted in predictions.items():
+                    correct = (test["category"] == predicted).to_numpy()
                     runs.append(
                         {
                             "split": split,
@@ -53,10 +50,8 @@ def run_dataset(rows: pandas.DataFrame, seeds: Sequence[int] = SEEDS) -> pandas.
                             "macro_f1": f1_score(test["category"], predicted, average="macro", zero_division=0),
                             "tests_with_copy": int(has_copy.sum()),
                             "tests_without_copy": int((~has_copy).sum()),
-                            "accuracy_with_copy": accuracy_or_missing(test["category"][has_copy], predicted[has_copy]),
-                            "accuracy_without_copy": accuracy_or_missing(
-                                test["category"][~has_copy], predicted[~has_copy]
-                            ),
+                            "correct_with_copy": int((correct & has_copy).sum()),
+                            "correct_without_copy": int((correct & ~has_copy).sum()),
                         }
                     )
             print(f"  {split} split, seed {seed}: done", flush=True)
@@ -74,21 +69,22 @@ def summarise(runs: pandas.DataFrame) -> dict:
                 "macro_f1_mean": split_runs["macro_f1"].mean(),
                 "macro_f1_std": split_runs["macro_f1"].std(),
             }
-        random_runs = model_runs[model_runs["split"] == "random"]
+        totals = model_runs[model_runs["split"] == "random"].sum(numeric_only=True)
         scores["random_minus_grouped_accuracy"] = scores["random"]["accuracy_mean"] - scores["grouped"]["accuracy_mean"]
         by_seed = model_runs.pivot_table(index="seed", columns="split", values="accuracy")
         scores["random_minus_grouped_accuracy_by_seed"] = {
             str(seed): difference for seed, difference in (by_seed["random"] - by_seed["grouped"]).items()
         }
-        scores["random_accuracy_with_copy"] = random_runs["accuracy_with_copy"].mean()
-        scores["random_accuracy_without_copy"] = random_runs["accuracy_without_copy"].mean()
+        scores["random_accuracy_with_copy"] = totals["correct_with_copy"] / totals["tests_with_copy"]
+        scores["random_accuracy_without_copy"] = totals["correct_without_copy"] / totals["tests_without_copy"]
         models[model] = scores
     one_model = runs[runs["model"] == runs["model"].iloc[0]].groupby("split")
     random_tests = runs[(runs["model"] == runs["model"].iloc[0]) & (runs["split"] == "random")]
     return {
         "runs_per_split": int(one_model.size()["random"]),
         "mean_training_rows": one_model["train_rows"].mean().to_dict(),
-        "random_tests_with_copy_share": random_tests["tests_with_copy"].sum() / random_tests["test_rows"].sum(),
+        "random_tests_with_copy": int(random_tests["tests_with_copy"].sum()),
+        "random_tests_without_copy": int(random_tests["tests_without_copy"].sum()),
         "models": models,
     }
 

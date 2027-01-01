@@ -3,7 +3,8 @@ import random
 import pandas
 import pytest
 
-from resume_check.experiment import run_dataset, run_fold, summarise
+from resume_check.experiment import collect_errors, run_dataset, run_fold, summarise
+from resume_check.splits import SPLITS
 
 CATEGORIES = ["HR", "Java", "Sales"]
 
@@ -45,7 +46,39 @@ def test_summary_gives_the_difference_for_each_seed(invented_rows):
     assert sum(by_seed.values()) / 2 == pytest.approx(scores["random_minus_grouped_accuracy"])
 
 
-def test_runs_report_accuracy_with_and_without_a_copy(invented_rows):
+def test_summary_adds_up_all_tests_with_and_without_a_copy():
+    lines = [
+        {"fold": 0, "accuracy": 0.5, "tests_with_copy": 4, "correct_with_copy": 4, "correct_without_copy": 0},
+        {"fold": 1, "accuracy": 0.7, "tests_with_copy": 2, "correct_with_copy": 1, "correct_without_copy": 6},
+    ]
+    same = {"model": "knn", "seed": 0, "macro_f1": 0.5, "train_rows": 32, "test_rows": 8}
+    counts = [{"tests_without_copy": 4}, {"tests_without_copy": 6}]
+    runs = pandas.DataFrame(
+        [{**same, **line, **count, "split": split} for split in SPLITS for line, count in zip(lines, counts)]
+    )
+    scores = summarise(runs)["models"]["knn"]
+    assert scores["random_accuracy_with_copy"] == pytest.approx(5 / 6)
+    assert scores["random_accuracy_without_copy"] == pytest.approx(6 / 10)
+    assert scores["random"]["accuracy_mean"] == pytest.approx(0.6)
+    assert scores["random"]["accuracy_std"] == pytest.approx(0.1 * 2**0.5)
+
+
+def test_copies_are_predicted_better_than_other_tests(invented_rows):
+    some_copies = pandas.concat([invented_rows, invented_rows.iloc[::8].assign(group_id=range(1000, 1030))])
+    some_copies["clean"] = some_copies["clean"].where(some_copies["group_id"] < 1000, some_copies["clean"].str[::-1])
+    scores = summarise(run_dataset(some_copies, seeds=[0]))["models"]["knn"]
+    assert scores["random_accuracy_with_copy"] > scores["random_accuracy_without_copy"] + 0.2
+
+
+def test_collected_errors_are_wrong_predictions(invented_rows):
+    errors = collect_errors(invented_rows, "knn")
+    assert len(errors) == 30
+    assert (errors["true_category"] != errors["predicted_category"]).all()
+    assert (errors["reason"] == "").all()
+    assert errors["masked_text"].str.len().max() <= 600
+
+
+def test_runs_count_tests_with_and_without_a_copy(invented_rows):
     runs = run_dataset(invented_rows, seeds=[0])
     random_runs = runs[(runs["split"] == "random") & (runs["model"] == "knn")]
     assert len(random_runs) == 5

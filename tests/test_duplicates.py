@@ -92,7 +92,6 @@ def test_describe_groups_counts_copies_and_label_errors():
 def test_check_lsh_counts_found_and_missed_pairs():
     texts = texts_with_five_near_copies()
     copies = find_all_copies(texts)
-    assert check_lsh(texts, copies)["near_copy_pairs"] == 5
-    assert check_lsh(texts, copies)["missed_by_lsh"] == 0
+    assert check_lsh(texts, copies)["limits"]["0.8"] == {"near_copy_pairs": 5, "missed_by_lsh": 0}
     del copies[0, 20]
-    assert check_lsh(texts, copies)["missed_by_lsh"] == 1
+    assert check_lsh(texts, copies)["limits"]["0.8"] == {"near_copy_pairs": 5, "missed_by_lsh": 1}
