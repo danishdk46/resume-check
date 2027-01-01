@@ -50,13 +50,13 @@ def answer_sentence(results: dict) -> str:
 
 def accuracy_table(experiment: dict) -> list[str]:
     lines = [
-        "| Dataset | Model | Random | Grouped | Random minus grouped | Unique | Macro F1 random | Macro F1 grouped |",
+        "| Dataset | Model | Random % | Grouped % | Difference | Unique % | F1 random | F1 grouped |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for dataset, summary in experiment.items():
         for model, scores in summary["models"].items():
             accuracy = [
-                f"{percent(scores[split]['accuracy_mean'])} (sd {100 * scores[split]['accuracy_std']:.1f})"
+                f"{100 * scores[split]['accuracy_mean']:.1f} ({100 * scores[split]['accuracy_std']:.1f})"
                 for split in ("random", "grouped", "unique")
             ]
             difference = f"**{points(scores['random_minus_grouped_accuracy'])}**"
@@ -96,15 +96,14 @@ def copies_sentence(experiment: dict) -> str:
 
 def duplicates_table(duplicates: dict) -> list[str]:
     lines = [
-        "| Dataset | Resumes | Groups | With a copy | With limit 0.7 | With limit 0.9 | Largest group "
-        "| Groups with mixed labels |",
+        "| Dataset | Resumes | Groups | With a copy | Limit 0.7 | Limit 0.9 | Largest group | Mixed labels |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for dataset, description in duplicates.items():
         limits = description["limits"]
         shares = [percent(limits[limit]["share_of_rows_with_a_copy"]) for limit in ("0.8", "0.7", "0.9")]
         counts = limits["0.8"]
-        mixed = f"{counts['groups_with_different_categories']} of {counts['groups_with_copies']} groups with copies"
+        mixed = f"{counts['groups_with_different_categories']} of {counts['groups_with_copies']:,}"
         cells = [dataset, f"{counts['rows']:,}", f"{counts['groups']:,}", *shares, str(counts["largest_group"]), mixed]
         lines.append(f"| {' | '.join(cells)} |")
     return lines
@@ -148,6 +147,18 @@ def file_table(file_test: dict) -> list[str]:
     return lines
 
 
+def files_sentence(file_test: dict) -> str:
+    parts = []
+    for extension in ("pdf", "docx"):
+        counts = file_test[extension]
+        parts.append(
+            f"{extension.upper()} {counts['failed']} of {counts['files']} failed, "
+            f"{percent(counts['share_of_words_recovered'])} of words recovered, "
+            f"{percent(counts['share_with_same_prediction'])} same predictions"
+        )
+    return f"{'; '.join(parts)}."
+
+
 def document_blocks(results: dict) -> dict[Path, dict[str, str]]:
     """Return the generated parts of each document, by marker name."""
     experiment, duplicates = results["experiment"], results["duplicates"]
@@ -157,11 +168,21 @@ def document_blocks(results: dict) -> dict[Path, dict[str, str]]:
         README: {
             "answer": answer,
             "accuracy": "\n".join([*accuracy_table(experiment), "", left_out_sentence(experiment)]),
-            "copies": "\n".join([*copy_table(experiment), "", copies]),
-            "duplicates": "\n".join([*duplicates_table(duplicates), "", lsh]),
-            "files": "\n".join(file_table(results["file_test"])),
+            "duplicates": "\n".join(duplicates_table(duplicates)),
+            "files": files_sentence(results["file_test"]),
         },
-        EXPLAIN: {"numbers": "\n\n".join([answer, copies, lsh, "\n".join(seed_table(experiment))])},
+        EXPLAIN: {
+            "numbers": "\n\n".join(
+                [
+                    answer,
+                    "\n".join(seed_table(experiment)),
+                    copies,
+                    "\n".join(copy_table(experiment)),
+                    lsh,
+                    "\n".join(file_table(results["file_test"])),
+                ]
+            )
+        },
     }
 
 

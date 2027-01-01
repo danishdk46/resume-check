@@ -172,10 +172,6 @@ These numbers are written by `report.py`. More are in the README tables.
 <!-- numbers:start -->
 **Answer:** on **atlas**, 24.9% of the resumes have a copy, and the best model (Linear SVM) scores 82.8% with a random split but 81.1% when copies stay on one side (+1.6 points); on **classic**, 99.5% of the resumes have a copy, and the best model (Linear SVM) scores 99.6% with a random split but 84.3% when copies stay on one side (+15.3 points).
 
-Share of tests in the random split that have a copy in the training data: 20.8% on atlas, 98.1% on classic.
-
-LSH check on atlas: 500 random texts were compared with all 12,061 different texts by brute force. Near-copies found: 88 pairs at limit 0.7 (0 missed by LSH), 50 pairs at limit 0.8 (0 missed by LSH), 24 pairs at limit 0.9 (0 missed by LSH).
-
 | Random minus grouped, in points | Seed 0 | Seed 1 | Seed 2 |
 | --- | --- | --- | --- |
 | atlas, Most common category | 0.0 | 0.0 | 0.0 |
@@ -186,6 +182,24 @@ LSH check on atlas: 500 random texts were compared with all 12,061 different tex
 | classic, Naive Bayes | +57.0 | +56.9 | +56.5 |
 | classic, KNN (k=5) | +25.8 | +20.6 | +26.1 |
 | classic, Linear SVM | +13.8 | +17.0 | +15.1 |
+
+Share of tests in the random split that have a copy in the training data: 20.8% on atlas, 98.1% on classic.
+
+| Dataset | Model | Tests with a copy in training | Tests without |
+| --- | --- | --- | --- |
+| atlas | Naive Bayes | 69.5% of 8,340 | 60.7% of 31,782 |
+| atlas | KNN (k=5) | 76.2% of 8,340 | 64.0% of 31,782 |
+| atlas | Linear SVM | 89.1% of 8,340 | 81.1% of 31,782 |
+| classic | Naive Bayes | 93.1% of 2,429 | 26.1% of 46 |
+| classic | KNN (k=5) | 98.2% of 2,429 | 73.9% of 46 |
+| classic | Linear SVM | 100.0% of 2,429 | 78.3% of 46 |
+
+LSH check on atlas: 500 random texts were compared with all 12,061 different texts by brute force. Near-copies found: 88 pairs at limit 0.7 (0 missed by LSH), 50 pairs at limit 0.8 (0 missed by LSH), 24 pairs at limit 0.9 (0 missed by LSH).
+
+| Format | Files | Failed | Words recovered | Same prediction | Milliseconds to read and classify |
+| --- | --- | --- | --- | --- | --- |
+| PDF | 200 | 0 | 100.0% | 100.0% | 33 |
+| DOCX | 200 | 0 | 100.0% | 100.0% | 43 |
 <!-- numbers:end -->
 
 **1. What is your main finding?**

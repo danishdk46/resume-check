@@ -98,3 +98,6 @@ some runs have almost no test resume without a copy, so those runs counted far t
 
 **27. The first commit contains several build steps.** The plan was one commit per step. Library downloads were slow, so the
 code of the first steps was finished before it could run, and it was committed together.
+
+**28. Two result tables are in `docs/EXPLAIN.md` and not in the README.** With all tables the README was three pages long,
+and the limit is two. The accuracy for tests with and without a copy, and the file test, are in EXPLAIN Part 3.
