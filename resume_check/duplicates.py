@@ -1,6 +1,5 @@
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
-from itertools import combinations
 from random import Random
 
 from datasketch import MinHash, MinHashLSH
@@ -52,17 +51,13 @@ def find_candidates(shingle_sets: Sequence[set[str]]) -> set[Pair]:
     return candidates
 
 
-def score_pairs(shingle_sets: Sequence[set[str]], pairs: Iterable[Pair], limit: float) -> dict[Pair, float]:
-    scores = {(first, second): jaccard(shingle_sets[first], shingle_sets[second]) for first, second in pairs}
-    return {pair: score for pair, score in scores.items() if score >= limit}
-
-
-def find_near_copies(shingle_sets: Sequence[set[str]], limit: float) -> dict[Pair, float]:
-    return score_pairs(shingle_sets, find_candidates(shingle_sets), limit)
-
-
-def brute_force_near_copies(shingle_sets: Sequence[set[str]], limit: float) -> dict[Pair, float]:
-    return score_pairs(shingle_sets, combinations(range(len(shingle_sets)), 2), limit)
+def score_pairs(shingle_sets: Sequence[set[str]] | dict[int, set[str]], pairs: Iterable[Pair], limit: float) -> dict[Pair, float]:
+    scores = {}
+    for first, second in pairs:
+        score = jaccard(shingle_sets[first], shingle_sets[second])
+        if score >= limit:
+            scores[first, second] = score
+    return scores
 
 
 def find_all_copies(texts: Sequence[str]) -> dict[Pair, float]:
@@ -74,7 +69,8 @@ def find_all_copies(texts: Sequence[str]) -> dict[Pair, float]:
         if first_row != row:
             copies[first_row, row] = 1.0
     first_rows = list(first_row_by_text.values())
-    near_copies = find_near_copies([shingles(text) for text in first_row_by_text], CANDIDATE_LIMIT)
+    shingle_sets = [shingles(text) for text in first_row_by_text]
+    near_copies = score_pairs(shingle_sets, find_candidates(shingle_sets), CANDIDATE_LIMIT)
     for (first, second), score in near_copies.items():
         copies[first_rows[first], first_rows[second]] = score
     return copies
@@ -106,17 +102,19 @@ def describe_groups(groups: Sequence[int], categories: Sequence[str]) -> dict:
     }
 
 
-def check_lsh(texts: Sequence[str], limit: float = COPY_LIMIT) -> dict:
-    """Compare LSH with brute force on a random sample of different texts."""
-    different_texts = sorted(set(texts))
-    sample = Random(0).sample(different_texts, min(CHECK_SAMPLE, len(different_texts)))
-    shingle_sets = [shingles(text) for text in sample]
-    expected = brute_force_near_copies(shingle_sets, limit)
-    found = find_near_copies(shingle_sets, limit)
+def check_lsh(texts: Sequence[str], copies: dict[Pair, float], limit: float = COPY_LIMIT) -> dict:
+    """Compare a random sample of different texts with every other text, without LSH, and count missed pairs."""
+    rows = list({text: row for row, text in reversed(list(enumerate(texts)))}.values())
+    shingle_sets = {row: shingles(texts[row]) for row in rows}
+    sample = set(Random(0).sample(sorted(rows), min(CHECK_SAMPLE, len(rows))))
+    pairs = {(min(row, other), max(row, other)) for row in sample for other in rows if row != other}
+    expected = score_pairs(shingle_sets, pairs, limit)
     return {
-        "resumes": len(sample),
+        "sampled_resumes": len(sample),
+        "compared_with": len(rows),
+        "near_copy_pairs_inside_sample": sum(first in sample and second in sample for first, second in expected),
         "near_copy_pairs": len(expected),
-        "missed_by_lsh": len(expected.keys() - found.keys()),
+        "missed_by_lsh": len(expected.keys() - copies.keys()),
     }
 
 
@@ -126,5 +124,5 @@ def describe_duplicates(texts: Sequence[str], categories: Sequence[str], copies:
             str(limit): describe_groups(assign_groups(len(texts), copies, limit), categories)
             for limit in sorted((COPY_LIMIT, *OTHER_LIMITS))
         },
-        "lsh_check": check_lsh(texts),
+        "lsh_check": check_lsh(texts, copies),
     }

@@ -3,12 +3,11 @@ import random
 from resume_check.duplicates import (
     UnionFind,
     assign_groups,
-    brute_force_near_copies,
     check_lsh,
     describe_groups,
     find_all_copies,
-    find_near_copies,
     jaccard,
+    score_pairs,
     shingles,
 )
 
@@ -63,22 +62,19 @@ def test_exact_copies_share_a_group():
     assert groups[0] == groups[2] != groups[1]
 
 
-def test_candidates_below_the_limit_are_rejected():
-    words = invented_resume(1).split()
-    half_shared = " ".join(words[:90] + invented_resume(2).split()[:30])
-    sets = [shingles(" ".join(words)), shingles(half_shared)]
-    similarity = jaccard(sets[0], sets[1])
-    assert 0.5 < similarity < 0.8
-    assert find_near_copies(sets, limit=0.5) == {(0, 1): similarity}
-    assert find_near_copies(sets, limit=0.8) == {}
+def test_pairs_below_the_limit_are_rejected():
+    sets = [{1, 2, 3, 4}, {1, 2, 3, 5}, {1, 2, 3, 4, 6}]
+    assert score_pairs(sets, [(0, 1), (0, 2), (1, 2)], limit=0.8) == {(0, 2): 0.8}
 
 
-def test_lsh_agrees_with_brute_force_on_invented_data():
+def texts_with_five_near_copies() -> list[str]:
     texts = [invented_resume(seed) for seed in range(20)]
-    texts += [change_one_word(text) for text in texts[:5]]
-    sets = [shingles(text) for text in texts]
-    assert find_near_copies(sets, limit=0.8) == brute_force_near_copies(sets, limit=0.8)
-    assert len(brute_force_near_copies(sets, limit=0.8)) == 5
+    return texts + [change_one_word(text) for text in texts[:5]]
+
+
+def test_all_near_copies_are_found():
+    copies = find_all_copies(texts_with_five_near_copies())
+    assert set(copies) == {(row, row + 20) for row in range(5)}
 
 
 def test_describe_groups_counts_copies_and_label_errors():
@@ -92,7 +88,10 @@ def test_describe_groups_counts_copies_and_label_errors():
     assert summary["groups_by_size"] == {"1": 1, "2": 1, "3": 1}
 
 
-def test_check_lsh_counts_the_pairs_it_was_tested_on():
-    texts = [invented_resume(seed) for seed in range(20)]
-    texts += [change_one_word(text) for text in texts[:5]]
-    assert check_lsh(texts) == {"resumes": 25, "near_copy_pairs": 5, "missed_by_lsh": 0}
+def test_check_lsh_counts_found_and_missed_pairs():
+    texts = texts_with_five_near_copies()
+    copies = find_all_copies(texts)
+    assert check_lsh(texts, copies)["near_copy_pairs"] == 5
+    assert check_lsh(texts, copies)["missed_by_lsh"] == 0
+    del copies[0, 20]
+    assert check_lsh(texts, copies)["missed_by_lsh"] == 1
