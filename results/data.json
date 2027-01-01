@@ -1,0 +1,24 @@
+{
+  "atlas": {
+    "repo_id": "ahmedheakl/resume-atlas",
+    "revision": "3f80ca910fa9964890afb7845c09e239d07b9b1d",
+    "file": "train.csv",
+    "sha256": "c71b0d6d88e75412aefb3998d289e4af8d9c07a9b26e8a974d6a2bac485480c2",
+    "rows": 13389,
+    "categories": 43,
+    "empty_texts": 0,
+    "dropped_short_texts": 15,
+    "rows_used": 13374
+  },
+  "classic": {
+    "repo_id": "brackozi/Resume",
+    "revision": "dcac2bd6bda1076ee1e1e7625fc08e77530f40f3",
+    "file": "UpdatedResumeDataSet.csv",
+    "sha256": "5c07cb96644e62c1e91e0f7c74118eb63a6a742b0c84f96c76beb2b8688a2ff1",
+    "rows": 962,
+    "categories": 25,
+    "empty_texts": 0,
+    "dropped_short_texts": 22,
+    "rows_used": 940
+  }
+}
