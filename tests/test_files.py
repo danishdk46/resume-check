@@ -51,7 +51,8 @@ def test_bad_files_give_a_friendly_message(name, content, message):
 
 
 def test_file_test_reports_both_formats():
-    texts = [f"java code sql query{number}" for number in range(20)] + [f"hiring payroll staff{number}" for number in range(20)]
+    texts = [f"java code sql query{number}" for number in range(20)]
+    texts += [f"hiring payroll staff{number}" for number in range(20)]
     rows = pandas.DataFrame({"text": texts, "clean": texts, "category": ["Java"] * 20 + ["HR"] * 20})
     result = run_file_test(rows.assign(group_id=range(40)))
     for extension in ("pdf", "docx"):
