@@ -96,11 +96,14 @@ def screen_files(
             problems.append(str(problem))
     lines = []
     for name, text, match in zip(names, texts, compare(job, texts, page_model.reference_texts)):
-        line = {"File": name, "Similarity to job": round(match.similarity, 3)}
+        line = {
+            "File": name,
+            "Similarity to job": round(match.similarity, 3),
+            "Matching words": ", ".join(match.shared_words),
+            "Missing job words": ", ".join(match.missing_words),
+        }
         for rank, (category, score) in enumerate(likely_categories(text, page_model), start=1):
             line[f"Category {rank}"] = category
             line[f"Model score {rank}"] = round(score, 3)
-        line["Matching words"] = ", ".join(match.shared_words)
-        line["Missing job words"] = ", ".join(match.missing_words)
         lines.append(line)
     return pandas.DataFrame(lines), problems

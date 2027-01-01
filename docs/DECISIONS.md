@@ -75,3 +75,6 @@ real results.
 laptop is doing.
 
 **21. `SPEC.md` is not committed.** It is the private plan for this project and not part of the folder structure.
+
+**22. The web page is only open to this computer.** Streamlit normally listens on the whole network. Resumes are
+private, so `.streamlit/config.toml` allows only `localhost` and turns off usage statistics.

@@ -5,6 +5,8 @@ from resume_check.text import clean
 
 MAX_FILES = 20
 
+load_cached_page_model = streamlit.cache_resource(load_page_model, show_spinner=False)
+
 streamlit.set_page_config(page_title="Resume Check", layout="wide")
 streamlit.title("Resume Check")
 streamlit.warning("This is a demo. Do not use it to decide who gets a job.")
@@ -21,7 +23,7 @@ if streamlit.button("Compare resumes", type="primary"):
         streamlit.error("Please paste a job description.")
     else:
         with streamlit.spinner("Reading the resumes. The first time, this also trains the model."):
-            page_model = streamlit.cache_resource(load_page_model)()
+            page_model = load_cached_page_model()
             table, problems = screen_files([(file.name, file.getvalue()) for file in uploads], job, page_model)
         for problem in problems:
             streamlit.error(problem)
