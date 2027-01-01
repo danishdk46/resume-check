@@ -6,13 +6,13 @@
     "failed": 0,
     "share_of_words_recovered": 1.0,
     "share_with_same_prediction": 1.0,
-    "mean_milliseconds_per_file": 23.34739399913815
+    "mean_milliseconds_per_file": 32.973801001062384
   },
   "docx": {
     "files": 200,
     "failed": 0,
     "share_of_words_recovered": 1.0,
     "share_with_same_prediction": 1.0,
-    "mean_milliseconds_per_file": 36.21397600043565
+    "mean_milliseconds_per_file": 42.98626350122504
   }
 }

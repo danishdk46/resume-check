@@ -170,6 +170,22 @@ file, collects friendly messages for files it cannot read, and calls `compare` f
 These numbers are written by `report.py`. More are in the README tables.
 
 <!-- numbers:start -->
+**Answer:** on **atlas**, 24.9% of the resumes have a copy, and the best model (Linear SVM) scores 82.8% with a random split but 81.1% when copies stay on one side (+1.6 points); on **classic**, 99.5% of the resumes have a copy, and the best model (Linear SVM) scores 99.6% with a random split but 84.3% when copies stay on one side (+15.3 points).
+
+Share of tests in the random split that have a copy in the training data: 20.8% on atlas, 98.1% on classic.
+
+LSH check on atlas: 500 random texts were compared with all 12,061 different texts by brute force. Near-copies found: 88 pairs at limit 0.7 (0 missed by LSH), 50 pairs at limit 0.8 (0 missed by LSH), 24 pairs at limit 0.9 (0 missed by LSH).
+
+| Random minus grouped, in points | Seed 0 | Seed 1 | Seed 2 |
+| --- | --- | --- | --- |
+| atlas, Most common category | 0.0 | 0.0 | 0.0 |
+| atlas, Naive Bayes | +1.6 | +1.5 | +1.7 |
+| atlas, KNN (k=5) | +1.7 | +1.5 | +1.9 |
+| atlas, Linear SVM | +1.7 | +1.7 | +1.5 |
+| classic, Most common category | 0.0 | 0.0 | 0.0 |
+| classic, Naive Bayes | +57.0 | +56.9 | +56.5 |
+| classic, KNN (k=5) | +25.8 | +20.6 | +26.1 |
+| classic, Linear SVM | +13.8 | +17.0 | +15.1 |
 <!-- numbers:end -->
 
 **1. What is your main finding?**

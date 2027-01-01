@@ -4,6 +4,7 @@
       "0.7": {
         "rows": 13374,
         "groups": 11258,
+        "groups_with_copies": 1621,
         "rows_with_a_copy": 3737,
         "share_of_rows_with_a_copy": 0.2794227605802303,
         "largest_group": 20,
@@ -28,6 +29,7 @@
       "0.8": {
         "rows": 13374,
         "groups": 11560,
+        "groups_with_copies": 1520,
         "rows_with_a_copy": 3334,
         "share_of_rows_with_a_copy": 0.24928966651712278,
         "largest_group": 14,
@@ -48,6 +50,7 @@
       "0.9": {
         "rows": 13374,
         "groups": 11838,
+        "groups_with_copies": 1372,
         "rows_with_a_copy": 2908,
         "share_of_rows_with_a_copy": 0.2174368177059967,
         "largest_group": 6,
@@ -63,11 +66,22 @@
       }
     },
     "lsh_check": {
-      "sampled_resumes": 500,
+      "sampled_texts": 500,
       "compared_with": 12061,
-      "near_copy_pairs_inside_sample": 2,
-      "near_copy_pairs": 50,
-      "missed_by_lsh": 0
+      "limits": {
+        "0.7": {
+          "near_copy_pairs": 88,
+          "missed_by_lsh": 0
+        },
+        "0.8": {
+          "near_copy_pairs": 50,
+          "missed_by_lsh": 0
+        },
+        "0.9": {
+          "near_copy_pairs": 24,
+          "missed_by_lsh": 0
+        }
+      }
     }
   },
   "classic": {
@@ -75,6 +89,7 @@
       "0.7": {
         "rows": 940,
         "groups": 161,
+        "groups_with_copies": 157,
         "rows_with_a_copy": 936,
         "share_of_rows_with_a_copy": 0.9957446808510638,
         "largest_group": 18,
@@ -97,6 +112,7 @@
       "0.8": {
         "rows": 940,
         "groups": 161,
+        "groups_with_copies": 157,
         "rows_with_a_copy": 936,
         "share_of_rows_with_a_copy": 0.9957446808510638,
         "largest_group": 18,
@@ -119,6 +135,7 @@
       "0.9": {
         "rows": 940,
         "groups": 161,
+        "groups_with_copies": 157,
         "rows_with_a_copy": 936,
         "share_of_rows_with_a_copy": 0.9957446808510638,
         "largest_group": 18,
@@ -140,11 +157,22 @@
       }
     },
     "lsh_check": {
-      "sampled_resumes": 161,
+      "sampled_texts": 161,
       "compared_with": 161,
-      "near_copy_pairs_inside_sample": 0,
-      "near_copy_pairs": 0,
-      "missed_by_lsh": 0
+      "limits": {
+        "0.7": {
+          "near_copy_pairs": 0,
+          "missed_by_lsh": 0
+        },
+        "0.8": {
+          "near_copy_pairs": 0,
+          "missed_by_lsh": 0
+        },
+        "0.9": {
+          "near_copy_pairs": 0,
+          "missed_by_lsh": 0
+        }
+      }
     }
   }
 }
