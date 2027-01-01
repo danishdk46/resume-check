@@ -1,0 +1,31 @@
+import re
+
+import pytest
+
+from resume_check.report import README, count_groups_in_bins, fill_markers, read_results, readme_blocks
+
+NUMBERS_REPORTED_BY_OTHERS = {"81.3%", "79.2%", "91.2%"}
+
+
+def test_fill_markers_replaces_only_the_text_between_markers():
+    text = "before <!-- table:start -->old<!-- table:end --> after"
+    assert fill_markers(text, {"table": "new"}) == "before <!-- table:start -->\nnew\n<!-- table:end --> after"
+
+
+def test_fill_markers_needs_the_markers():
+    with pytest.raises(ValueError, match="table"):
+        fill_markers("no markers", {"table": "new"})
+
+
+def test_every_group_is_counted_in_one_bin():
+    assert count_groups_in_bins({"1": 7, "2": 3, "5": 2, "9": 1, "10": 1, "40": 1}) == [7, 3, 0, 0, 3, 2]
+
+
+def test_readme_numbers_match_the_results_files():
+    readme = README.read_text(encoding="utf-8")
+    assert fill_markers(readme, readme_blocks(read_results())) == readme
+
+
+def test_readme_has_no_result_typed_by_hand():
+    written_by_hand = re.sub(r"<!-- (\w+):start -->.*?<!-- \1:end -->", "", README.read_text(encoding="utf-8"), flags=re.S)
+    assert set(re.findall(r"\d+(?:\.\d+)?%", written_by_hand)) <= NUMBERS_REPORTED_BY_OTHERS
