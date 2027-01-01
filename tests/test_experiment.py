@@ -38,6 +38,13 @@ def test_random_split_scores_higher_than_grouped_when_there_are_many_copies(inve
         )
 
 
+def test_summary_gives_the_difference_for_each_seed(invented_rows):
+    scores = summarise(run_dataset(invented_rows, seeds=[0, 1]))["models"]["knn"]
+    by_seed = scores["random_minus_grouped_accuracy_by_seed"]
+    assert list(by_seed) == ["0", "1"]
+    assert sum(by_seed.values()) / 2 == pytest.approx(scores["random_minus_grouped_accuracy"])
+
+
 def test_runs_report_accuracy_with_and_without_a_copy(invented_rows):
     runs = run_dataset(invented_rows, seeds=[0])
     random_runs = runs[(runs["split"] == "random") & (runs["model"] == "knn")]

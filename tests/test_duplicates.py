@@ -81,6 +81,7 @@ def test_describe_groups_counts_copies_and_label_errors():
     summary = describe_groups(groups=[0, 0, 0, 3, 4, 4], categories=["HR", "HR", "IT", "IT", "IT", "IT"])
     assert summary["rows"] == 6
     assert summary["groups"] == 3
+    assert summary["groups_with_copies"] == 2
     assert summary["rows_with_a_copy"] == 5
     assert summary["share_of_rows_with_a_copy"] == 5 / 6
     assert summary["largest_group"] == 3

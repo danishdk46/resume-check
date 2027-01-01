@@ -78,3 +78,11 @@ laptop is doing.
 
 **22. The web page is only open to this computer.** Streamlit normally listens on the whole network. Resumes are
 private, so `.streamlit/config.toml` allows only `localhost` and turns off usage statistics.
+
+## Added after the first full run
+
+**23. The difference is also reported for each seed.** This was added after the scores were known, because a small
+difference could be noise. It is only one more way to show the same runs. No setting, model or split was changed.
+
+**24. `errors_to_read.csv` is never replaced.** The other option is a new file in every run, but that would delete the
+reasons written by hand. Delete the file yourself if you want a new one.

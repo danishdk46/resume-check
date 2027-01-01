@@ -76,6 +76,10 @@ def summarise(runs: pandas.DataFrame) -> dict:
             }
         random_runs = model_runs[model_runs["split"] == "random"]
         scores["random_minus_grouped_accuracy"] = scores["random"]["accuracy_mean"] - scores["grouped"]["accuracy_mean"]
+        by_seed = model_runs.pivot_table(index="seed", columns="split", values="accuracy")
+        scores["random_minus_grouped_accuracy_by_seed"] = {
+            str(seed): difference for seed, difference in (by_seed["random"] - by_seed["grouped"]).items()
+        }
         scores["random_accuracy_with_copy"] = random_runs["accuracy_with_copy"].mean()
         scores["random_accuracy_without_copy"] = random_runs["accuracy_without_copy"].mean()
         models[model] = scores

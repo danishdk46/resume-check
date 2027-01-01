@@ -51,7 +51,9 @@ def find_candidates(shingle_sets: Sequence[set[str]]) -> set[Pair]:
     return candidates
 
 
-def score_pairs(shingle_sets: Sequence[set[str]] | dict[int, set[str]], pairs: Iterable[Pair], limit: float) -> dict[Pair, float]:
+def score_pairs(
+    shingle_sets: Sequence[set[str]] | dict[int, set[str]], pairs: Iterable[Pair], limit: float
+) -> dict[Pair, float]:
     scores = {}
     for first, second in pairs:
         score = jaccard(shingle_sets[first], shingle_sets[second])
@@ -94,6 +96,7 @@ def describe_groups(groups: Sequence[int], categories: Sequence[str]) -> dict:
     return {
         "rows": len(groups),
         "groups": len(sizes),
+        "groups_with_copies": sum(size > 1 for size in sizes.values()),
         "rows_with_a_copy": rows_with_a_copy,
         "share_of_rows_with_a_copy": rows_with_a_copy / len(groups),
         "largest_group": max(sizes.values()),

@@ -2,7 +2,15 @@ import re
 
 import pytest
 
-from resume_check.report import README, count_groups_in_bins, fill_markers, read_results, readme_blocks
+from resume_check.report import (
+    EXPLAIN,
+    README,
+    count_groups_in_bins,
+    document_blocks,
+    fill_markers,
+    points,
+    read_results,
+)
 
 NUMBERS_REPORTED_BY_OTHERS = {"81.3%", "79.2%", "91.2%"}
 
@@ -17,15 +25,21 @@ def test_fill_markers_needs_the_markers():
         fill_markers("no markers", {"table": "new"})
 
 
+def test_points_never_shows_a_negative_zero():
+    assert [points(-0.00001), points(0.0), points(0.0164), points(-0.02)] == ["0.0", "0.0", "+1.6", "-2.0"]
+
+
 def test_every_group_is_counted_in_one_bin():
     assert count_groups_in_bins({"1": 7, "2": 3, "5": 2, "9": 1, "10": 1, "40": 1}) == [7, 3, 0, 0, 3, 2]
 
 
-def test_readme_numbers_match_the_results_files():
-    readme = README.read_text(encoding="utf-8")
-    assert fill_markers(readme, readme_blocks(read_results())) == readme
+@pytest.mark.parametrize("document", [README, EXPLAIN])
+def test_document_numbers_match_the_results_files(document):
+    text = document.read_text(encoding="utf-8")
+    assert fill_markers(text, document_blocks(read_results())[document]) == text
 
 
 def test_readme_has_no_result_typed_by_hand():
-    written_by_hand = re.sub(r"<!-- (\w+):start -->.*?<!-- \1:end -->", "", README.read_text(encoding="utf-8"), flags=re.S)
+    text = README.read_text(encoding="utf-8")
+    written_by_hand = re.sub(r"<!-- (\w+):start -->.*?<!-- \1:end -->", "", text, flags=re.DOTALL)
     assert set(re.findall(r"\d+(?:\.\d+)?%", written_by_hand)) <= NUMBERS_REPORTED_BY_OTHERS

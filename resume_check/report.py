@@ -11,6 +11,7 @@ from resume_check.experiment import best_grouped_model
 from resume_check.models import MODEL_LABELS
 
 README = Path("README.md")
+EXPLAIN = Path("docs/EXPLAIN.md")
 RESULTS_FOLDER = Path("results")
 RANDOM_COLOUR, GROUPED_COLOUR = "#257de0", "#f47230"
 TEXT_COLOUR, GRID_COLOUR = "#191919", "#dddddd"
@@ -22,7 +23,8 @@ def percent(share: float) -> str:
 
 
 def points(difference: float) -> str:
-    return f"{100 * difference:+.1f}"
+    rounded = round(100 * difference, 1)
+    return f"{rounded:+.1f}" if rounded else "0.0"
 
 
 def read_results(folder: Path = RESULTS_FOLDER) -> dict:
@@ -37,7 +39,8 @@ def answer_sentence(results: dict) -> str:
         scores = summary["models"][model]
         share = results["duplicates"][dataset]["limits"]["0.8"]["share_of_rows_with_a_copy"]
         parts.append(
-            f"on **{dataset}**, {percent(share)} of the resumes have a copy, and {MODEL_LABELS[model]} scores "
+            f"on **{dataset}**, {percent(share)} of the resumes have a copy, and the best model "
+            f"({MODEL_LABELS[model]}) scores "
             f"{percent(scores['random']['accuracy_mean'])} with a random split but "
             f"{percent(scores['grouped']['accuracy_mean'])} when copies stay on one side "
             f"({points(scores['random_minus_grouped_accuracy'])} points)"
@@ -77,18 +80,42 @@ def copy_table(experiment: dict) -> list[str]:
     return lines
 
 
+def copies_sentence(experiment: dict) -> str:
+    parts = [f"{percent(summary['random_tests_with_copy_share'])} on {name}" for name, summary in experiment.items()]
+    return f"Share of test resumes in the random split that have a copy in the training data: {', '.join(parts)}."
+
+
 def duplicates_table(duplicates: dict) -> list[str]:
     lines = [
-        "| Dataset | Jaccard limit | Resumes | Groups | Resumes with a copy | Largest group | Groups with mixed labels |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Dataset | Resumes | Groups | With a copy | With limit 0.7 | With limit 0.9 | Largest group "
+        "| Groups with mixed labels |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for dataset, description in duplicates.items():
-        for limit, counts in description["limits"].items():
-            share = percent(counts["share_of_rows_with_a_copy"])
-            cells = [dataset, limit, counts["rows"], counts["groups"], share, counts["largest_group"]]
-            cells.append(counts["groups_with_different_categories"])
-            lines.append(f"| {' | '.join(str(cell) for cell in cells)} |")
+        limits = description["limits"]
+        shares = [percent(limits[limit]["share_of_rows_with_a_copy"]) for limit in ("0.8", "0.7", "0.9")]
+        counts = limits["0.8"]
+        mixed = f"{counts['groups_with_different_categories']} of {counts['groups_with_copies']} groups with copies"
+        cells = [dataset, f"{counts['rows']:,}", f"{counts['groups']:,}", *shares, str(counts["largest_group"]), mixed]
+        lines.append(f"| {' | '.join(cells)} |")
     return lines
+
+
+def lsh_sentence(duplicates: dict) -> str:
+    check = duplicates["atlas"]["lsh_check"]
+    return (
+        f"LSH check on atlas: {check['sampled_resumes']} random resumes were compared with all "
+        f"{check['compared_with']:,} different texts by brute force. They have {check['near_copy_pairs']} near-copy "
+        f"pairs, and LSH missed {check['missed_by_lsh']}."
+    )
+
+
+def seed_sentence(experiment: dict) -> str:
+    parts = []
+    for dataset, summary in experiment.items():
+        by_seed = summary["models"][best_grouped_model(summary)]["random_minus_grouped_accuracy_by_seed"]
+        parts.append(f"{', '.join(points(difference) for difference in by_seed.values())} on {dataset}")
+    return f"Difference of the best model for seeds 0, 1 and 2, in points: {'; '.join(parts)}."
 
 
 def file_table(file_test: dict) -> list[str]:
@@ -105,14 +132,20 @@ def file_table(file_test: dict) -> list[str]:
     return lines
 
 
-def readme_blocks(results: dict) -> dict[str, str]:
-    """Return every part of the README that contains results, by marker name."""
+def document_blocks(results: dict) -> dict[Path, dict[str, str]]:
+    """Return the generated parts of each document, by marker name."""
+    experiment, duplicates = results["experiment"], results["duplicates"]
+    answer = answer_sentence(results)
+    seeds, copies, lsh = seed_sentence(experiment), copies_sentence(experiment), lsh_sentence(duplicates)
     return {
-        "answer": answer_sentence(results),
-        "accuracy": "\n".join(accuracy_table(results["experiment"])),
-        "copies": "\n".join(copy_table(results["experiment"])),
-        "duplicates": "\n".join(duplicates_table(results["duplicates"])),
-        "files": "\n".join(file_table(results["file_test"])),
+        README: {
+            "answer": answer,
+            "accuracy": "\n".join([*accuracy_table(experiment), "", seeds]),
+            "copies": "\n".join([*copy_table(experiment), "", copies]),
+            "duplicates": "\n".join([*duplicates_table(duplicates), "", lsh]),
+            "files": "\n".join(file_table(results["file_test"])),
+        },
+        EXPLAIN: {"numbers": "\n\n".join([answer, seeds, copies, lsh])},
     }
 
 
@@ -121,7 +154,7 @@ def fill_markers(text: str, blocks: dict[str, str]) -> str:
         start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
         pattern = re.compile(f"{re.escape(start)}.*?{re.escape(end)}", re.DOTALL)
         if not pattern.search(text):
-            raise ValueError(f"README.md has no markers for '{name}'")
+            raise ValueError(f"The document has no markers for '{name}'")
         text = pattern.sub(lambda _: f"{start}\n{block}\n{end}", text)
     return text
 
@@ -135,14 +168,15 @@ def style_axes(axes) -> None:
 
 
 def draw_accuracy_chart(experiment: dict, path: Path) -> None:
-    figure, panels = pyplot.subplots(1, len(experiment), figsize=(5.5 * len(experiment), 4.2), sharey=True, squeeze=False)
+    size = (5.5 * len(experiment), 4.2)
+    figure, panels = pyplot.subplots(1, len(experiment), figsize=size, sharey=True, squeeze=False)
     for axes, (dataset, summary) in zip(panels[0], experiment.items()):
         for offset, split, colour in ((-0.2, "random", RANDOM_COLOUR), (0.2, "grouped", GROUPED_COLOUR)):
             heights = [100 * scores[split]["accuracy_mean"] for scores in summary["models"].values()]
             positions = [position + offset for position in range(len(heights))]
             bars = axes.bar(positions, heights, width=0.37, color=colour, label=f"{split.capitalize()} split")
             axes.bar_label(bars, fmt="%.1f", padding=2, fontsize=8, color=TEXT_COLOUR)
-        labels = [MODEL_LABELS[model].replace("Most common category", "Most common\ncategory") for model in summary["models"]]
+        labels = [MODEL_LABELS[model].replace("common category", "common\ncategory") for model in summary["models"]]
         axes.set_xticks(range(len(labels)), labels)
         axes.set_ylim(0, 108)
         axes.set_yticks(range(0, 101, 20))
@@ -191,5 +225,6 @@ def draw_charts(results: dict, folder: Path) -> None:
 def write_report() -> None:
     results = read_results()
     draw_charts(results, RESULTS_FOLDER)
-    filled = fill_markers(README.read_text(encoding="utf-8"), readme_blocks(results))
-    README.write_text(filled, encoding="utf-8", newline="\n")
+    for document, blocks in document_blocks(results).items():
+        filled = fill_markers(document.read_text(encoding="utf-8"), blocks)
+        document.write_text(filled, encoding="utf-8", newline="\n")

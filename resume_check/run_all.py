@@ -3,6 +3,8 @@ import json
 import time
 from pathlib import Path
 
+import pandas
+
 from resume_check.data import ATLAS, CLASSIC, DATA_FOLDER, Dataset, load
 from resume_check.duplicates import assign_groups, describe_duplicates, find_all_copies
 from resume_check.experiment import best_grouped_model, collect_errors, run_dataset, summarise
@@ -17,6 +19,13 @@ QUICK_FOLDER = DATA_FOLDER / "quick_results"
 def write_json(folder: Path, name: str, content: dict) -> None:
     text = json.dumps(content, indent=2, allow_nan=False)
     (folder / f"{name}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
+def save_errors(errors: pandas.DataFrame, path: Path) -> None:
+    if path.exists():
+        print(f"{path.as_posix()} already exists and is kept, because it may contain your notes", flush=True)
+    else:
+        errors.to_csv(path, index=False)
 
 
 def run(datasets: list[Dataset], seeds: tuple[int, ...], folder: Path) -> dict:
@@ -52,7 +61,10 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true", help="small dataset, one seed, writes to data/quick_results")
     quick = parser.parse_args().quick
     start = time.perf_counter()
-    datasets, seeds, folder = ([CLASSIC], SEEDS[:1], QUICK_FOLDER) if quick else ([ATLAS, CLASSIC], SEEDS, RESULTS_FOLDER)
+    if quick:
+        datasets, seeds, folder = [CLASSIC], SEEDS[:1], QUICK_FOLDER
+    else:
+        datasets, seeds, folder = [ATLAS, CLASSIC], SEEDS, RESULTS_FOLDER
     outcome = run(datasets, seeds, folder)
     main_rows, best_model = outcome[datasets[0].name]
     write_json(folder, "file_test", {"dataset": datasets[0].name, **run_file_test(main_rows)})
@@ -60,7 +72,7 @@ def main() -> None:
     if quick:
         draw_charts(read_results(folder), folder)
     else:
-        collect_errors(main_rows, best_model).to_csv(DATA_FOLDER / "errors_to_read.csv", index=False)
+        save_errors(collect_errors(main_rows, best_model), DATA_FOLDER / "errors_to_read.csv")
         save_page_model(main_rows)
         write_report()
     print(f"Finished in {(time.perf_counter() - start) / 60:.1f} minutes. Results are in {folder.as_posix()}/")

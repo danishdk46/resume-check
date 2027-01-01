@@ -8,7 +8,7 @@ from resume_check.file_test import share_of_words_recovered, write_docx, write_p
 from resume_check.files import UnreadableFile, read_file
 from resume_check.text import clean
 
-INVENTED_RESUME = "Ana Lee\nData engineer with C++ & C# skills <Berlin>\n" + "Built SQL reports for a small shop. " * 120
+INVENTED_RESUME = "Ana Lee\nC++ & C# engineer <Berlin>\n" + "Built SQL reports for a small shop. " * 120
 
 
 def empty_pdf() -> bytes:
