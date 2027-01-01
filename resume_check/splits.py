@@ -22,7 +22,7 @@ def first_rows(groups: Sequence[int]) -> list[int]:
 def rows_to_use(categories: Sequence[str], groups: Sequence[int]) -> tuple[list[int], list[str]]:
     """Return the rows we keep and the categories we leave out because they have too few groups."""
     groups_per_category = Counter(category for category, _ in set(zip(categories, groups)))
-    left_out = sorted(category for category, count in groups_per_category.items() if count < 1)
+    left_out = sorted(category for category, count in groups_per_category.items() if count < MIN_GROUPS)
     return [row for row, category in enumerate(categories) if category not in left_out], left_out
 
 

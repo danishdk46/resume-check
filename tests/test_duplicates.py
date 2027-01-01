@@ -44,6 +44,13 @@ def test_union_find_joins_a_chain_into_one_group():
     assert union_find.find(3) != union_find.find(0)
 
 
+def test_union_find_joins_two_groups_through_a_shared_item():
+    union_find = UnionFind(3)
+    union_find.join(0, 2)
+    union_find.join(1, 2)
+    assert union_find.find(0) == union_find.find(1)
+
+
 def test_copies_with_one_changed_word_share_a_group():
     original = invented_resume(1)
     groups = group_ids([original, invented_resume(2), change_one_word(original)])

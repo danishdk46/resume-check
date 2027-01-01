@@ -22,6 +22,7 @@ def test_compare_shows_shared_and_missing_job_words():
     assert java.shared_words[0] == "java"
     assert set(java.shared_words) == {"java", "developer", "sql"}
     assert {"c++", "kubernetes"} <= set(java.missing_words)
+    assert not set(java.shared_words) & set(java.missing_words)
     assert "and" not in java.missing_words
 
 
